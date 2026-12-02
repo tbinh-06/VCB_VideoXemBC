@@ -112,9 +112,32 @@ body.oncard .tsw button.on{background:#fff;color:var(--navy)}
 .pick .opt em{display:inline-block;margin-top:14px;font-style:normal;font-size:14px;font-weight:700;color:var(--navy2);background:var(--gold);border-radius:999px;padding:4px 12px}
 .pick .cd{margin-top:34px;font-size:19px;color:#C9D9EE}
 .pick .cd b{color:#fff}
+#gate{position:fixed;inset:0;z-index:999;display:none;align-items:center;justify-content:center;background:linear-gradient(160deg,#0B3A6B,#04182E);padding:16px;font-family:var(--f)}
+body.locked #gate{display:flex}
+body.locked #stage{visibility:hidden}
+#gate form{width:100%;max-width:380px;background:#fff;border-radius:18px;padding:30px 28px;box-shadow:0 30px 60px -20px rgba(0,0,0,.5);text-align:center}
+#gate .gl{font:700 12px/1 var(--fc);letter-spacing:.16em;color:var(--gold);margin-bottom:10px;text-transform:uppercase}
+#gate h1{margin:0 0 6px;font:700 22px/1.3 var(--fc);color:var(--navy)}
+#gate p{margin:0 0 20px;font-size:14px;color:#5A6B80}
+#gate input{width:100%;height:46px;border:1.5px solid #C9D6E6;border-radius:10px;padding:0 14px;font:500 16px var(--f);outline:none;text-align:center;letter-spacing:.08em}
+#gate input:focus{border-color:var(--navy)}
+#gate button{margin-top:12px;width:100%;height:46px;border:0;border-radius:99px;background:var(--navy);color:#fff;font:700 15px var(--f);cursor:pointer}
+#gate .ge{min-height:18px;margin-top:10px;font-size:13px;color:#C8372D}
+#gate.shake form{animation:gsh .35s}
+@keyframes gsh{0%,100%{transform:none}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 </style>
 </head>
-<body>
+<body class="locked">
+<div id="gate">
+  <form id="gform" autocomplete="off">
+    <div class="gl">VCB Quy Nhơn × Base</div>
+    <h1>Hướng dẫn xem báo cáo KPI</h1>
+    <p>Nhập mật khẩu để xem video hướng dẫn.</p>
+    <input type="password" id="gpw" placeholder="Mật khẩu" aria-label="Mật khẩu" autofocus>
+    <button type="submit">Vào xem</button>
+    <div class="ge" id="gerr"></div>
+  </form>
+</div>
 <div id="stage">
   <div class="side">
     <div class="brand"><i></i>Báo cáo KPI <span>· VCB Quy Nhơn × Base</span></div>
@@ -553,7 +576,7 @@ var PP_PLAY = '<svg viewBox="0 0 24 24"><path d="M7 4l13 8-13 8z" fill="#fff"/><
 function paintPP() { $('pp').innerHTML = PAUSED ? PP_PLAY : PP_PAUSE; $('pp').setAttribute('aria-label', PAUSED ? 'Phát' : 'Tạm dừng'); }
 $('pp').onclick = function () { PAUSED = !PAUSED; paintPP(); };
 addEventListener('keydown', function (e) {
-  if (!SCENES.length) return;
+  if (!SCENES.length || document.body.classList.contains('locked')) return;
   if (e.key === ' ') { e.preventDefault(); PAUSED = !PAUSED; paintPP(); }
   if (e.key === 'ArrowRight') start(Math.min(SCENES.length - 1, CUR + 1));
   if (e.key === 'ArrowLeft') start(Math.max(0, CUR - 1));
@@ -616,13 +639,36 @@ function tryStart() {
   start(w.i);
 }
 setTrack('mb');
-(function () {
+function startPick() {
   var mt = location.hash.match(/t=(pc|mb)/), ms = location.hash.match(/s=(\d+)/);
   if (mt || ms) return choose(mt ? mt[1] : 'mb', ms ? +ms[1] : 0);
   var n = 6;
   function paint() { $('cd').innerHTML = 'Tự chạy bản <b>điện thoại</b> sau <b>' + n + ' giây</b>'; }
   paint();
   CD_T = setInterval(function () { n--; if (n <= 0) return choose('mb'); paint(); }, 1000);
+}
+
+/* ---------- Mật khẩu xem (bảo vệ nhẹ, cùng mật khẩu với bộ slide) ---------- */
+(function () {
+  var K = 'vcbqn_ok', H = 'VkNCUU4yMDI2';
+  function ok() { document.body.classList.remove('locked'); startPick(); }
+  var saved = '';
+  try { saved = localStorage.getItem(K) || ''; } catch (e) {}
+  if (saved === H) return ok();
+  setTimeout(function () { $('gpw').focus(); }, 50);
+  $('gform').addEventListener('submit', function (e) {
+    e.preventDefault();
+    var v = String($('gpw').value || '').trim().toUpperCase();
+    if (btoa(v) === H) {
+      try { localStorage.setItem(K, H); } catch (x) {}
+      ok();
+    } else {
+      $('gerr').textContent = 'Mật khẩu chưa đúng, anh/chị thử lại.';
+      var g = $('gate'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake');
+      $('gpw').select();
+    }
+  });
+  ['keydown', 'keyup', 'keypress'].forEach(function (t) { $('gate').addEventListener(t, function (e) { e.stopPropagation(); }); });
 })();
 </script>
 </body>
